@@ -70,7 +70,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
     <p id="loginError" style="color:#b42318;font-size:12px;margin-top:12px"></p>
   </form>
 </div>
-<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.0</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
+<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.1</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
 <div class="actions"><span id="roleLabel" style="color:#dbe5f5;font-size:12px;align-self:center"></span><label class="filebtn secondary" id="uploadLabel" for="csvInput" style="margin:0">＋ Upload CSV</label><input id="csvInput" type="file" accept=".csv,text/csv" multiple><button class="primary" id="exportBtn">Export report CSV</button><button class="primary" id="signOutBtn">Sign out</button></div></header>
 <main>
 <section class="stats" style="display:none">
@@ -157,7 +157,7 @@ function norm(s){return String(s??'').trim()}
 function dateISO(s){s=norm(s);if(!s)return '';let m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;let d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fillSelect(id,values,label){let el=$(id),old=el.value;el.innerHTML=`<option value="">${label}</option>`+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=old}
-function filtered(){let q=$('search').value.toLowerCase(),v=$('vehicleFilter').value,c=$('customerFilter').value,from=$('dateFrom').value,to=$('dateTo').value,status=$('billStatusFilter').value;return invoices.filter(x=>{let paid=(+x.paidAmount||0)>=(+x.amount||0),matchesStatus=status==='all'||(status==='paid'?paid:!paid),d=dateISO(x.date);return (!q||x.customer.toLowerCase().includes(q)||x.invoice.toLowerCase().includes(q))&&(!v||x.vehicle===v)&&(!c||x.customer===c)&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))&&matchesStatus})}
+function filtered(){let q=$('search').value.toLowerCase(),terms=q.split(',').map(s=>s.trim()).filter(Boolean),v=$('vehicleFilter').value,c=$('customerFilter').value,from=$('dateFrom').value,to=$('dateTo').value,status=$('billStatusFilter').value;return invoices.filter(x=>{let paid=(+x.paidAmount||0)>=(+x.amount||0),matchesStatus=status==='all'||(status==='paid'?paid:!paid),d=dateISO(x.date),customer=String(x.customer||'').toLowerCase(),invoice=String(x.invoice||'').toLowerCase(),matchesSearch=!q||(terms.length>1?terms.some(term=>invoice.includes(term)||customer.includes(term)):customer.includes(q)||invoice.includes(q));return matchesSearch&&(!v||x.vehicle===v)&&(!c||x.customer===c)&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))&&matchesStatus})}
 function render(){
  fillSelect('vehicleFilter',invoices.map(x=>x.vehicle),'All vehicles');fillSelect('customerFilter',invoices.map(x=>x.customer),'All customers');
  const list=filtered();
