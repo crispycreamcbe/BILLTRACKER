@@ -70,7 +70,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
     <p id="loginError" style="color:#b42318;font-size:12px;margin-top:12px"></p>
   </form>
 </div>
-<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.5</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
+<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.6</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
 <div class="actions"><span id="roleLabel" style="color:#dbe5f5;font-size:12px;align-self:center"></span><label class="filebtn secondary" id="uploadLabel" for="csvInput" style="margin:0">＋ Upload CSV</label><input id="csvInput" type="file" accept=".csv,text/csv" multiple><button class="primary" id="exportBtn">Export report CSV</button><button class="primary" id="signOutBtn">Sign out</button></div></header>
 <main>
 <section class="stats" style="display:none">
@@ -319,7 +319,7 @@ $('pendingCustomerReportBtn').addEventListener('click',()=>{
 $('closePendingCustomerReportBtn').onclick=()=>$('pendingCustomerReportPanel').style.display='none';
 $('exportPendingCustomerBtn').onclick=()=>{
  const rows=pendingByCustomer(),data=[['Customer','Invoices with balance','Total pending'],...rows.map(r=>[r.customer,r.count,r.pending]),['TOTAL',rows.reduce((s,r)=>s+r.count,0),rows.reduce((s,r)=>s+r.pending,0)]];
- const blob=new Blob(['\\ufeff'+data.map(r=>r.map(csvCell).join(',')).join('\\r\\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const blob=new Blob(['\ufeff'+data.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='pending_by_customer.csv';a.click();URL.revokeObjectURL(url);
 };
 $('printPendingCustomerBtn').onclick=()=>{
