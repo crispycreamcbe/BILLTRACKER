@@ -70,7 +70,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
     <p id="loginError" style="color:#b42318;font-size:12px;margin-top:12px"></p>
   </form>
 </div>
-<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.1</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
+<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.5</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
 <div class="actions"><span id="roleLabel" style="color:#dbe5f5;font-size:12px;align-self:center"></span><label class="filebtn secondary" id="uploadLabel" for="csvInput" style="margin:0">＋ Upload CSV</label><input id="csvInput" type="file" accept=".csv,text/csv" multiple><button class="primary" id="exportBtn">Export report CSV</button><button class="primary" id="signOutBtn">Sign out</button></div></header>
 <main>
 <section class="stats" style="display:none">
@@ -92,12 +92,24 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 10px">
   <strong>Invoices <span id="visibleCount" style="color:#697586;font-weight:500"></span></strong>
   <div class="actions" style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-   <button type="button" class="danger" id="deleteSelectedBtn" style="display:none" disabled>Delete selected (0)</button><button type="button" class="secondary" id="printFilteredBtn">Print filtered table</button>
+   <button type="button" class="danger" id="deleteSelectedBtn" style="display:none" disabled>Delete selected (0)</button><button type="button" class="secondary" id="printFilteredBtn">Print filtered table</button><button type="button" class="secondary" id="pendingCustomerReportBtn">Pending by customer</button>
    <button type="button" class="primary" id="exportFilteredBtn">Export filtered CSV</button>
   </div>
  </div>
  <div class="tablewrap"><table><thead><tr><th id="selectHeader" style="display:none"><input id="selectAllRows" type="checkbox" style="width:auto" aria-label="Select all visible invoices"></th><th><button type="button" class="sorthead" data-sort="date">Date ↕</button></th><th><button type="button" class="sorthead" data-sort="vehicle">Vehicle ↕</button></th><th><button type="button" class="sorthead" data-sort="invoice">Invoice no. ↕</button></th><th><button type="button" class="sorthead" data-sort="customer">Customer ↕</button></th><th style="text-align:right"><button type="button" class="sorthead" data-sort="amount">Invoice amount ↕</button></th><th style="text-align:right">Paid amount</th><th style="text-align:right"><button type="button" class="sorthead" data-sort="pending">Pending amount ↕</button></th><th>Status</th><th>Payment method</th><th>Remarks</th><th id="deleteHeader" style="display:none">Delete</th></tr></thead><tbody id="tbody"></tbody></table><div id="empty" class="empty" style="display:none">No invoices match these filters.</div></div>
  <div class="foot"><span id="summary"></span><span>Invoice and payment data are synchronised with Firebase Cloud Firestore.</span></div>
+</section>
+<section class="panel" id="pendingCustomerReportPanel" style="display:none;padding:16px;margin-top:14px">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+  <div><strong>Pending by customer</strong><div class="hint" style="margin-top:4px">Outstanding amount grouped by customer across all invoices.</div></div>
+  <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+   <button type="button" class="secondary" id="exportPendingCustomerBtn">Export report CSV</button>
+   <button type="button" class="secondary" id="printPendingCustomerBtn">Print report</button>
+   <button type="button" class="darkbtn" id="closePendingCustomerReportBtn">Close</button>
+  </div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>Customer</th><th style="text-align:right">Invoices with balance</th><th style="text-align:right">Total pending</th></tr></thead><tbody id="pendingCustomerReportBody"></tbody><tfoot><tr><th>TOTAL</th><th id="pendingCustomerInvoiceTotal" style="text-align:right"></th><th id="pendingCustomerAmountTotal" style="text-align:right"></th></tr></tfoot></table></div>
+ <div id="pendingCustomerEmpty" class="empty" style="display:none">No outstanding balances found. The report includes all invoices with an unpaid balance.</div>
 </section>
 </main>
 <script type="module">
@@ -158,6 +170,24 @@ function dateISO(s){s=norm(s);if(!s)return '';let m=s.match(/^(\d{1,2})[-/](\d{1
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fillSelect(id,values,label){let el=$(id),old=el.value;el.innerHTML=`<option value="">${label}</option>`+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=old}
 function filtered(){let q=$('search').value.toLowerCase(),terms=q.split(',').map(s=>s.trim()).filter(Boolean),v=$('vehicleFilter').value,c=$('customerFilter').value,from=$('dateFrom').value,to=$('dateTo').value,status=$('billStatusFilter').value;return invoices.filter(x=>{let paid=(+x.paidAmount||0)>=(+x.amount||0),matchesStatus=status==='all'||(status==='paid'?paid:!paid),d=dateISO(x.date),customer=String(x.customer||'').toLowerCase(),invoice=String(x.invoice||'').toLowerCase(),matchesSearch=!q||(terms.length>1?terms.some(term=>invoice.includes(term)||customer.includes(term)):customer.includes(q)||invoice.includes(q));return matchesSearch&&(!v||x.vehicle===v)&&(!c||x.customer===c)&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))&&matchesStatus})}
+function pendingByCustomer(){
+ const groups=new Map();
+ invoices.forEach(x=>{
+  const amount=Math.max(0,+x.amount||0),paid=Math.max(0,Math.min(amount,+x.paidAmount||0)),pending=Math.max(0,amount-paid);
+  if(pending<=0)return;
+  const name=String(x.customer||'Unknown customer').trim()||'Unknown customer';
+  const g=groups.get(name)||{customer:name,count:0,pending:0};
+  g.count++;g.pending+=pending;groups.set(name,g);
+ });
+ return [...groups.values()].sort((a,b)=>b.pending-a.pending||a.customer.localeCompare(b.customer));
+}
+function renderPendingByCustomer(){
+ const rows=pendingByCustomer(),body=$('pendingCustomerReportBody');
+ body.innerHTML=rows.map(r=>`<tr><td>${esc(r.customer)}</td><td style="text-align:right">${r.count}</td><td class="amount pending" style="text-align:right">${money(r.pending)}</td></tr>`).join('');
+ $('pendingCustomerInvoiceTotal').textContent=rows.reduce((s,r)=>s+r.count,0);
+ $('pendingCustomerAmountTotal').textContent=money(rows.reduce((s,r)=>s+r.pending,0));
+ $('pendingCustomerEmpty').style.display=rows.length?'none':'block';
+}
 function render(){
  fillSelect('vehicleFilter',invoices.map(x=>x.vehicle),'All vehicles');fillSelect('customerFilter',invoices.map(x=>x.customer),'All customers');
  const list=filtered();
@@ -167,6 +197,7 @@ function render(){
  $('totalBilled').textContent=money(billed);$('totalPaid').textContent=money(collected);$('totalDue').textContent=money(billed-collected);$('collectionRate').textContent=(billed?Math.round(collected/billed*100):0)+'%';
  $('invoiceCount').textContent=list.length+' invoices';$('paidCount').textContent=paid.length+' paid · '+partial.length+' partial · '+(list.length-paid.length-partial.length)+' unpaid';$('visibleCount').textContent=`(${list.length})`;
  $('summary').textContent=`Showing ${list.length} of ${invoices.length} invoices · ${money(billed)} filtered total`;
+ if($('pendingCustomerReportPanel').style.display!=='none')renderPendingByCustomer();
  $('empty').style.display=list.length?'none':'block';
  $('tbody').innerHTML=list.map(x=>{let key=esc(x.key),amt=+x.amount||0,paidAmt=Math.max(0,Math.min(amt,+x.paidAmount||0)),pending=Math.max(0,amt-paidAmt),status=paidAmt>=amt?'PAID':paidAmt>0?'PARTIAL':'UNPAID',cls=status==='PAID'?'paid':status==='PARTIAL'?'partial':'unpaid';let rowClass=x.amountEdited?(status==='PAID'?'edited-paid-row':'edited-unpaid-row'):(status==='PAID'?'paid-row':'');return `<tr class="${rowClass}">
  <td class="select-cell" style="${currentRole==='admin'?'':'display:none'};text-align:center"><input class="row-select" type="checkbox" data-key="${key}" style="width:auto;min-width:16px" aria-label="Select invoice ${esc(x.invoice)}"></td>
@@ -275,6 +306,31 @@ function makeKey(x){return [x.invoice,x.date,x.customer].join('|')}
 function csvCell(v){let s=String(v??'');return '"'+s.replace(/"/g,'""')+'"'}
 function rowAmounts(rows){return rows.reduce((t,x)=>{let amount=+x.amount||0,paid=Math.max(0,Math.min(amount,+x.paidAmount||0));t.amount+=amount;t.paid+=paid;t.pending+=Math.max(0,amount-paid);return t},{amount:0,paid:0,pending:0})}
 function exportRows(rows,filename){let head=['Date','Vehicle','Invoice Number','Customer Name','Invoice Amount','Paid Amount','Pending Amount','Status','Payment Method','Remarks'];let data=rows.map(x=>{let p=Math.max(0,Math.min(+x.amount||0,+x.paidAmount||0)),d=Math.max(0,(+x.amount||0)-p);return [x.date,x.vehicle,x.invoice,x.customer,x.amount,p,d,p>=(+x.amount||0)?'Paid':p>0?'Partial':'Unpaid',x.method,x.remarks||'']});let totals=rowAmounts(rows);let totalRow=['TOTAL','','','',totals.amount,totals.paid,totals.pending,'','',''];let lines=[head,...data,totalRow].map(r=>r.map(csvCell).join(','));let blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
+$('pendingCustomerReportBtn').addEventListener('click',()=>{
+ const panel=$('pendingCustomerReportPanel');
+ if(!panel)return;
+ const opening=panel.style.display==='none'||getComputedStyle(panel).display==='none';
+ panel.style.setProperty('display',opening?'block':'none','important');
+ if(opening){
+   renderPendingByCustomer();
+   panel.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+});
+$('closePendingCustomerReportBtn').onclick=()=>$('pendingCustomerReportPanel').style.display='none';
+$('exportPendingCustomerBtn').onclick=()=>{
+ const rows=pendingByCustomer(),data=[['Customer','Invoices with balance','Total pending'],...rows.map(r=>[r.customer,r.count,r.pending]),['TOTAL',rows.reduce((s,r)=>s+r.count,0),rows.reduce((s,r)=>s+r.pending,0)]];
+ const blob=new Blob(['\\ufeff'+data.map(r=>r.map(csvCell).join(',')).join('\\r\\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='pending_by_customer.csv';a.click();URL.revokeObjectURL(url);
+};
+$('printPendingCustomerBtn').onclick=()=>{
+ renderPendingByCustomer();
+ const rows=pendingByCustomer(),w=window.open('','_blank');
+ if(!w){alert('Please allow pop-ups to print the pending-by-customer report.');return;}
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const total=rows.reduce((s,r)=>s+r.pending,0),count=rows.reduce((s,r)=>s+r.count,0);
+ w.document.write('<!doctype html><html><head><title>Pending by Customer</title><style>body{font:13px Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:8px;text-align:left}td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:right}tfoot{font-weight:bold}</style></head><body><h2>Billing-Tracker – Pending by Customer</h2><p>Outstanding balances as of '+new Date().toLocaleString()+'</p><table><thead><tr><th>Customer</th><th>Invoices with balance</th><th>Total pending</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+safe(r.customer)+'</td><td>'+r.count+'</td><td>'+safe(money(r.pending))+'</td></tr>').join('')+'</tbody><tfoot><tr><td>TOTAL</td><td>'+count+'</td><td>'+safe(money(total))+'</td></tr></tfoot></table></body></html>');
+ w.document.close();w.focus();w.print();
+};
 $('exportBtn').onclick=()=>exportRows(invoices,'bill_payment_tracker.csv');
 $('selectAllRows').addEventListener('change',e=>{
  document.querySelectorAll('.row-select').forEach(box=>box.checked=e.target.checked);
