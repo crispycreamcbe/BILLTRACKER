@@ -54,7 +54,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
 .sorthead:hover{color:#2457d6;text-decoration:underline}
 .rowcontrols{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}.rowcontrols select{padding:7px;font-size:12px}.mark{padding:8px 10px;background:#eaf0ff;color:#244bb5;white-space:nowrap}
 .mark.ispaid{background:#e7f6ee;color:#137a4b}.method{min-width:0;width:100%;max-width:100%;padding:7px 3px;font-size:11px;box-sizing:border-box}
-.empty{text-align:center;padding:35px;color:var(--muted)}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:12px 2px}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 4px;border-top:1px solid var(--line);background:#fff}.pagination button{background:#eaf0ff;color:#244bb5;padding:8px 14px}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination .pageinfo{font-size:12px;color:var(--muted);font-weight:650;min-width:150px;text-align:center}.empty{text-align:center;padding:35px;color:var(--muted)}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:12px 2px}
 #csvInput{display:none}.hint{color:var(--muted);font-size:12px;margin-top:8px}
 @media(max-width:1050px){table{min-width:1100px}}\n@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-actions{grid-column:1/-1}}
 @media(max-width:480px){header{align-items:flex-start}.stats{gap:8px}.stat{padding:12px}.stat .v{font-size:19px}.filters{grid-template-columns:1fr}.filter-actions{grid-column:auto}.panel{padding:11px}}
@@ -70,7 +70,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
     <p id="loginError" style="color:#b42318;font-size:12px;margin-top:12px"></p>
   </form>
 </div>
-<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.6</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
+<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.4.7</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
 <div class="actions"><span id="roleLabel" style="color:#dbe5f5;font-size:12px;align-self:center"></span><label class="filebtn secondary" id="uploadLabel" for="csvInput" style="margin:0">＋ Upload CSV</label><input id="csvInput" type="file" accept=".csv,text/csv" multiple><button class="primary" id="exportBtn">Export report CSV</button><button class="primary" id="signOutBtn">Sign out</button></div></header>
 <main>
 <section class="stats" style="display:none">
@@ -97,6 +97,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
   </div>
  </div>
  <div class="tablewrap"><table><thead><tr><th id="selectHeader" style="display:none"><input id="selectAllRows" type="checkbox" style="width:auto" aria-label="Select all visible invoices"></th><th><button type="button" class="sorthead" data-sort="date">Date ↕</button></th><th><button type="button" class="sorthead" data-sort="vehicle">Vehicle ↕</button></th><th><button type="button" class="sorthead" data-sort="invoice">Invoice no. ↕</button></th><th><button type="button" class="sorthead" data-sort="customer">Customer ↕</button></th><th style="text-align:right"><button type="button" class="sorthead" data-sort="amount">Invoice amount ↕</button></th><th style="text-align:right">Paid amount</th><th style="text-align:right"><button type="button" class="sorthead" data-sort="pending">Pending amount ↕</button></th><th>Status</th><th>Payment method</th><th>Remarks</th><th id="deleteHeader" style="display:none">Delete</th></tr></thead><tbody id="tbody"></tbody></table><div id="empty" class="empty" style="display:none">No invoices match these filters.</div></div>
+ <div class="pagination" id="invoicePagination"><button type="button" id="prevPageBtn" disabled>Previous</button><span class="pageinfo" id="pageInfo">Page 1 of 1</span><button type="button" id="nextPageBtn" disabled>Next</button></div>
  <div class="foot"><span id="summary"></span><span>Invoice and payment data are synchronised with Firebase Cloud Firestore.</span></div>
 </section>
 <section class="panel" id="pendingCustomerReportPanel" style="display:none;padding:16px;margin-top:14px">
@@ -164,6 +165,8 @@ function updateSelectionUI() {
 // newly imported data on every page refresh.
 const $=id=>document.getElementById(id);
 let sortState={key:'date',dir:-1};
+const PAGE_SIZE=100;
+let currentPage=1;
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0);
 function norm(s){return String(s??'').trim()}
 function dateISO(s){s=norm(s);if(!s)return '';let m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;let d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10)}
@@ -192,14 +195,22 @@ function render(){
  fillSelect('vehicleFilter',invoices.map(x=>x.vehicle),'All vehicles');fillSelect('customerFilter',invoices.map(x=>x.customer),'All customers');
  const list=filtered();
  list.sort((a,b)=>{let av=a[sortState.key],bv=b[sortState.key],cmp=0;if(sortState.key==='amount')cmp=(+av||0)-(+bv||0);else if(sortState.key==='pending')cmp=((+a.amount||0)-(+a.paidAmount||0))-((+b.amount||0)-(+b.paidAmount||0));else if(sortState.key==='date')cmp=(dateISO(av)||'').localeCompare(dateISO(bv)||'');else cmp=String(av??'').localeCompare(String(bv??''),undefined,{numeric:true,sensitivity:'base'});return cmp*sortState.dir});
+ const totalFiltered=list.length,totalPages=Math.max(1,Math.ceil(totalFiltered/PAGE_SIZE));
+ currentPage=Math.min(Math.max(1,currentPage),totalPages);
+ const startIndex=(currentPage-1)*PAGE_SIZE;
+ const pageRows=list.slice(startIndex,startIndex+PAGE_SIZE);
+ $('pageInfo').textContent=`Page ${currentPage} of ${totalPages} · ${totalFiltered} invoices`;
+ $('prevPageBtn').disabled=currentPage<=1;
+ $('nextPageBtn').disabled=currentPage>=totalPages;
+ $('invoicePagination').style.display=totalFiltered>PAGE_SIZE?'flex':'none';
  document.querySelectorAll('.sorthead').forEach(btn=>{let active=btn.dataset.sort===sortState.key;let label=btn.textContent.replace(/[↑↓↕]/g,'').trim();btn.textContent=label+' '+(active?(sortState.dir===1?'↑':'↓'):'↕')});
  const billed=list.reduce((s,x)=>s+(+x.amount||0),0),collected=list.reduce((s,x)=>s+(+x.paidAmount||0),0),paid=list.filter(x=>(+x.paidAmount||0)>=(+x.amount||0)),partial=list.filter(x=>(+x.paidAmount||0)>0&&(+x.paidAmount||0)<(+x.amount||0));
  $('totalBilled').textContent=money(billed);$('totalPaid').textContent=money(collected);$('totalDue').textContent=money(billed-collected);$('collectionRate').textContent=(billed?Math.round(collected/billed*100):0)+'%';
  $('invoiceCount').textContent=list.length+' invoices';$('paidCount').textContent=paid.length+' paid · '+partial.length+' partial · '+(list.length-paid.length-partial.length)+' unpaid';$('visibleCount').textContent=`(${list.length})`;
- $('summary').textContent=`Showing ${list.length} of ${invoices.length} invoices · ${money(billed)} filtered total`;
+ $('summary').textContent=`Showing ${totalFiltered?startIndex+1:0}–${Math.min(startIndex+PAGE_SIZE,totalFiltered)} of ${totalFiltered} filtered invoices (${invoices.length} total) · ${money(billed)} filtered total`;
  if($('pendingCustomerReportPanel').style.display!=='none')renderPendingByCustomer();
  $('empty').style.display=list.length?'none':'block';
- $('tbody').innerHTML=list.map(x=>{let key=esc(x.key),amt=+x.amount||0,paidAmt=Math.max(0,Math.min(amt,+x.paidAmount||0)),pending=Math.max(0,amt-paidAmt),status=paidAmt>=amt?'PAID':paidAmt>0?'PARTIAL':'UNPAID',cls=status==='PAID'?'paid':status==='PARTIAL'?'partial':'unpaid';let rowClass=x.amountEdited?(status==='PAID'?'edited-paid-row':'edited-unpaid-row'):(status==='PAID'?'paid-row':'');return `<tr class="${rowClass}">
+ $('tbody').innerHTML=pageRows.map(x=>{let key=esc(x.key),amt=+x.amount||0,paidAmt=Math.max(0,Math.min(amt,+x.paidAmount||0)),pending=Math.max(0,amt-paidAmt),status=paidAmt>=amt?'PAID':paidAmt>0?'PARTIAL':'UNPAID',cls=status==='PAID'?'paid':status==='PARTIAL'?'partial':'unpaid';let rowClass=x.amountEdited?(status==='PAID'?'edited-paid-row':'edited-unpaid-row'):(status==='PAID'?'paid-row':'');return `<tr class="${rowClass}">
  <td class="select-cell" style="${currentRole==='admin'?'':'display:none'};text-align:center"><input class="row-select" type="checkbox" data-key="${key}" style="width:auto;min-width:16px" aria-label="Select invoice ${esc(x.invoice)}"></td>
  <td class="mono">${esc(x.date)}</td><td>${esc(x.vehicle)}</td><td class="mono">${esc(x.invoice)}</td><td>${esc(x.customer)}</td>
  <td class="amount"><div class="invoice-edit"><span class="${x.amountEdited ? "edited-amount" : ""}">${x.amountEdited && x.originalAmount!==undefined ? `${money(+x.originalAmount||0)} / ${money(amt)}` : money(amt)}</span><button type="button" class="edit-amount" data-key="${key}" data-action="editamount" title="Edit invoice amount" aria-label="Edit invoice amount">✎</button></div></td>
@@ -217,7 +228,7 @@ function render(){
  });
  updateSelectionUI();
 }
-document.querySelectorAll('.sorthead').forEach(btn=>btn.addEventListener('click',()=>{let key=btn.dataset.sort;if(sortState.key===key)sortState.dir*=-1;else{sortState.key=key;sortState.dir=key==='date'?-1:1}render()}));
+document.querySelectorAll('.sorthead').forEach(btn=>btn.addEventListener('click',()=>{let key=btn.dataset.sort;if(sortState.key===key)sortState.dir*=-1;else{sortState.key=key;sortState.dir=key==='date'?-1:1}currentPage=1;render()}));
 $('tbody').addEventListener('click',e=>{
  const del=e.target.closest('button[data-action="deleteone"]');
  if(del&&currentRole==='admin'){
@@ -243,9 +254,11 @@ $('tbody').addEventListener('change',e=>{
  let sel=e.target.closest('select[data-action="method"]');if(sel){let x=invoices.find(x=>x.key===sel.dataset.key);if(x){x.method=sel.value;save(x).catch(showCloudError);render();return}}
  let remark=e.target.closest('input[data-action="remarks"]');if(remark){let x=invoices.find(x=>x.key===remark.dataset.key);if(x){x.remarks=remark.value;save(x).catch(showCloudError)}}
 });
-['search','vehicleFilter','customerFilter','dateFrom','dateTo','billStatusFilter'].forEach(id=>$(id).addEventListener('input',render));
-$('allDatesBtn').onclick=()=>{$('dateFrom').value='';$('dateTo').value='';render()};
-$('clearBtn').onclick=()=>{$('search').value='';$('vehicleFilter').value='';$('customerFilter').value='';$('dateFrom').value='';$('dateTo').value='';$('billStatusFilter').value='all';render()};
+['search','vehicleFilter','customerFilter','dateFrom','dateTo','billStatusFilter'].forEach(id=>$(id).addEventListener('input',()=>{currentPage=1;render()}));
+$('prevPageBtn').onclick=()=>{if(currentPage>1){currentPage--;render()}};
+$('nextPageBtn').onclick=()=>{const pages=Math.max(1,Math.ceil(filtered().length/PAGE_SIZE));if(currentPage<pages){currentPage++;render()}};
+$('allDatesBtn').onclick=()=>{$('dateFrom').value='';$('dateTo').value='';currentPage=1;render()};
+$('clearBtn').onclick=()=>{$('search').value='';$('vehicleFilter').value='';$('customerFilter').value='';$('dateFrom').value='';$('dateTo').value='';$('billStatusFilter').value='all';currentPage=1;render()};
 function parseCSV(text){
  let out=[],row=[],cell='',quoted=false;
  text=String(text??'').replace(/^\uFEFF/,'');
