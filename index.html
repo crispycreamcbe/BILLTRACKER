@@ -54,7 +54,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
 .sorthead:hover{color:#2457d6;text-decoration:underline}
 .rowcontrols{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}.rowcontrols select{padding:7px;font-size:12px}.mark{padding:8px 10px;background:#eaf0ff;color:#244bb5;white-space:nowrap}
 .mark.ispaid{background:#e7f6ee;color:#137a4b}.method{min-width:0;width:100%;max-width:100%;padding:7px 3px;font-size:11px;box-sizing:border-box}
-.pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 4px;border-top:1px solid var(--line);background:#fff}.pagination button{background:#eaf0ff;color:#244bb5;padding:8px 14px}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination .pageinfo{font-size:12px;color:var(--muted);font-weight:650;min-width:150px;text-align:center}.empty{text-align:center;padding:35px;color:var(--muted)}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:12px 2px}
+.paid-date-table{table-layout:fixed}.paid-date-table th,.paid-date-table td{overflow:hidden;text-overflow:ellipsis}.paid-date-table .date-cell{white-space:nowrap;overflow:visible;text-overflow:clip;font-variant-numeric:tabular-nums}.pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 4px;border-top:1px solid var(--line);background:#fff}.pagination button{background:#eaf0ff;color:#244bb5;padding:8px 14px}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination .pageinfo{font-size:12px;color:var(--muted);font-weight:650;min-width:150px;text-align:center}.empty{text-align:center;padding:35px;color:var(--muted)}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:12px 2px}
 #csvInput{display:none}.hint{color:var(--muted);font-size:12px;margin-top:8px}
 @media(max-width:1050px){table{min-width:1100px}}\n@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-actions{grid-column:1/-1}}
 @media(max-width:480px){header{align-items:flex-start}.stats{gap:8px}.stat{padding:12px}.stat .v{font-size:19px}.filters{grid-template-columns:1fr}.filter-actions{grid-column:auto}.panel{padding:11px}}
@@ -70,7 +70,7 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
     <p id="loginError" style="color:#b42318;font-size:12px;margin-top:12px"></p>
   </form>
 </div>
-<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.5.0</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
+<header><div><h1>Billing-Tracker <span style="font-size:11px;font-weight:600;color:#c7d2e4;vertical-align:middle">v0.5.2</span></h1><div class="sub">Track invoices, payment status and collection method · Amounts in Indian Rupees (₹)</div></div>
 <div class="actions"><span id="roleLabel" style="color:#dbe5f5;font-size:12px;align-self:center"></span><label class="filebtn secondary" id="uploadLabel" for="csvInput" style="margin:0">＋ Upload CSV</label><input id="csvInput" type="file" accept=".csv,text/csv" multiple><button class="primary" id="exportBtn">Export report CSV</button><button class="primary" id="signOutBtn">Sign out</button></div></header>
 <main>
 <section class="stats" style="display:none">
@@ -120,9 +120,10 @@ tr:hover td{background:#fbfcff}.amount{text-align:right;font-weight:700;font-var
  <div class="filters" style="grid-template-columns:repeat(2,minmax(160px,220px));margin-bottom:12px">
   <div><label for="paidDateFrom">Paid from</label><input type="date" id="paidDateFrom"></div>
   <div><label for="paidDateTo">Paid to</label><input type="date" id="paidDateTo"></div>
+  <div><label for="paidByRoleFilter">Marked paid by</label><select id="paidByRoleFilter"><option value="">All users</option><option value="admin">Admin</option><option value="user">User</option><option value="unknown">Not recorded</option></select></div>
  </div>
  <div id="paidDateReportSummary" class="hint" style="margin:0 0 10px"></div>
- <div class="tablewrap"><table style="min-width:900px"><thead><tr><th>PAID DATE</th><th>INVOICE DATE</th><th>VEHICLE</th><th>INVOICE NO.</th><th>CUSTOMER</th><th style="text-align:right">INVOICE AMOUNT</th><th style="text-align:right">PAID AMOUNT</th><th>PAYMENT METHOD</th></tr></thead><tbody id="paidDateReportBody"></tbody><tfoot><tr><th colspan="6">TOTAL PAID</th><th id="paidDateReportTotal" style="text-align:right"></th><th></th></tr></tfoot></table></div>
+ <div class="tablewrap"><table class="paid-date-table" style="min-width:1120px"><colgroup><col style="width:17%"><col style="width:12%"><col style="width:9%"><col style="width:11%"><col style="width:20%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr><th>PAID DATE</th><th>INVOICE DATE</th><th>VEHICLE</th><th>INVOICE NO.</th><th>CUSTOMER</th><th style="text-align:right">INVOICE AMOUNT</th><th style="text-align:right">PAID AMOUNT</th><th>PAYMENT METHOD</th><th>MARKED PAID BY</th></tr></thead><tbody id="paidDateReportBody"></tbody><tfoot><tr><th colspan="6">TOTAL PAID</th><th id="paidDateReportTotal" style="text-align:right"></th><th colspan="2"></th></tr></tfoot></table></div>
  <div id="paidDateReportEmpty" class="empty" style="display:none">No invoices were marked paid in this date range.</div>
 </section>
 </main>
@@ -205,23 +206,30 @@ function renderPendingByCustomer(){
  $('pendingCustomerEmpty').style.display=rows.length?'none':'block';
 }
 function paidDateRows(){
- const from=$('paidDateFrom').value,to=$('paidDateTo').value;
+ const from=$('paidDateFrom').value,to=$('paidDateTo').value,role=$('paidByRoleFilter').value;
  return invoices.filter(x=>{
   if(!x.paidAt || (+x.paidAmount||0)<(+x.amount||0))return false;
   const d=String(x.paidAt).slice(0,10);
-  return (!from||d>=from)&&(!to||d<=to);
+  const recordedRole=x.paidByRole||'unknown';
+  return (!from||d>=from)&&(!to||d<=to)&&(!role||recordedRole===role);
  }).sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt)));
+}
+function formatInvoiceDate(value){
+ const iso=dateISO(value);
+ if(!iso)return String(value||'');
+ const parts=iso.split('-');
+ return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 function renderPaidDateReport(){
  const rows=paidDateRows();
- $('paidDateReportBody').innerHTML=rows.map(x=>`<tr><td class="mono">${esc(new Date(x.paidAt).toLocaleString('en-IN'))}</td><td>${esc(x.date||'')}</td><td>${esc(x.vehicle||'')}</td><td>${esc(x.invoice||'')}</td><td>${esc(x.customer||'')}</td><td class="amount">${money(+x.amount||0)}</td><td class="amount">${money(+x.paidAmount||0)}</td><td>${esc(x.method||'')}</td></tr>`).join('');
+ $('paidDateReportBody').innerHTML=rows.map(x=>`<tr><td class="mono date-cell">${esc(new Date(x.paidAt).toLocaleString('en-IN'))}</td><td class="mono date-cell">${esc(formatInvoiceDate(x.date))}</td><td>${esc(x.vehicle||'')}</td><td>${esc(x.invoice||'')}</td><td>${esc(x.customer||'')}</td><td class="amount">${money(+x.amount||0)}</td><td class="amount">${money(+x.paidAmount||0)}</td><td>${esc(x.method||'')}</td><td>${esc(x.paidByRole?x.paidByRole.toUpperCase():'Not recorded')}</td></tr>`).join('');
  $('paidDateReportTotal').textContent=money(rows.reduce((sum,x)=>sum+(+x.paidAmount||0),0));
  $('paidDateReportSummary').textContent=`${rows.length} invoices marked paid · ${money(rows.reduce((sum,x)=>sum+(+x.paidAmount||0),0))} collected`;
  $('paidDateReportEmpty').style.display=rows.length?'none':'block';
 }
 function exportPaidDateReport(){
- const rows=paidDateRows(),head=['Paid Date','Invoice Date','Vehicle','Invoice Number','Customer','Invoice Amount','Paid Amount','Payment Method'];
- const data=rows.map(x=>[new Date(x.paidAt).toLocaleString('en-IN'),x.date||'',x.vehicle||'',x.invoice||'',x.customer||'',+x.amount||0,+x.paidAmount||0,x.method||'']);
+ const rows=paidDateRows(),head=['Paid Date','Invoice Date','Vehicle','Invoice Number','Customer','Invoice Amount','Paid Amount','Payment Method','Marked Paid By'];
+ const data=rows.map(x=>[new Date(x.paidAt).toLocaleString('en-IN'),formatInvoiceDate(x.date),x.vehicle||'',x.invoice||'',x.customer||'',+x.amount||0,+x.paidAmount||0,x.method||'',x.paidByRole?x.paidByRole.toUpperCase():'Not recorded']);
  const csv=[head,...data].map(r=>r.map(csvCell).join(',')).join('\\r\\n');
  const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='bill-paid-dates-report.csv';a.click();URL.revokeObjectURL(url);
@@ -282,12 +290,12 @@ $('tbody').addEventListener('click',e=>{
  save(x).catch(showCloudError);render();return}
  let btn=e.target.closest('button[data-action="markfull"]');if(!btn)return;
  let x=invoices.find(x=>x.key===btn.dataset.key);if(!x)return;
- x.paidAmount=+x.amount||0;x.paid=true;x.paidAt=new Date().toISOString();save(x).catch(showCloudError);render();
+ x.paidAmount=+x.amount||0;x.paid=true;x.paidAt=new Date().toISOString();x.paidByRole=currentRole;save(x).catch(showCloudError);render();
 });
 $('tbody').addEventListener('change',e=>{
  if(e.target.matches('.row-select')){updateSelectionUI();return}
  let input=e.target.closest('input[data-action="paidamount"]');
- if(input){let x=invoices.find(x=>x.key===input.dataset.key);if(!x)return;let value=Number(input.value);if(!Number.isFinite(value))value=0;value=Math.max(0,Math.min(+x.amount||0,value));const wasPaid=(+x.paidAmount||0)>=(+x.amount||0);x.paidAmount=value;x.paid=value>=(+x.amount||0);if(x.paid&&!wasPaid)x.paidAt=new Date().toISOString();else if(!x.paid)x.paidAt=null;if(value===0)x.method='';save(x).catch(showCloudError);render();return}
+ if(input){let x=invoices.find(x=>x.key===input.dataset.key);if(!x)return;let value=Number(input.value);if(!Number.isFinite(value))value=0;value=Math.max(0,Math.min(+x.amount||0,value));const wasPaid=(+x.paidAmount||0)>=(+x.amount||0);x.paidAmount=value;x.paid=value>=(+x.amount||0);if(x.paid&&!wasPaid){x.paidAt=new Date().toISOString();x.paidByRole=currentRole}else if(!x.paid){x.paidAt=null;x.paidByRole=null};if(value===0)x.method='';save(x).catch(showCloudError);render();return}
  let sel=e.target.closest('select[data-action="method"]');if(sel){let x=invoices.find(x=>x.key===sel.dataset.key);if(x){x.method=sel.value;save(x).catch(showCloudError);render();return}}
  let remark=e.target.closest('input[data-action="remarks"]');if(remark){let x=invoices.find(x=>x.key===remark.dataset.key);if(x){x.remarks=remark.value;save(x).catch(showCloudError)}}
 });
@@ -359,8 +367,9 @@ function exportRows(rows,filename){let head=['Date','Vehicle','Invoice Number','
 $('paidDateReportBtn').addEventListener('click',()=>{if(currentRole!=='admin')return;$('paidDateReportPanel').style.display='block';renderPaidDateReport();$('paidDateReportPanel').scrollIntoView({behavior:'smooth',block:'start'})});
 $('closePaidDateReportBtn').addEventListener('click',()=>$('paidDateReportPanel').style.display='none');
 ['paidDateFrom','paidDateTo'].forEach(id=>$(id).addEventListener('input',renderPaidDateReport));
+$('paidByRoleFilter').addEventListener('change',renderPaidDateReport);
 $('exportPaidDateReportBtn').addEventListener('click',exportPaidDateReport);
-$('printPaidDateReportBtn').addEventListener('click',()=>{const rows=paidDateRows();const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print the report.');return}const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const head=['Paid Date','Invoice Date','Vehicle','Invoice No.','Customer','Invoice Amount','Paid Amount','Payment Method'];const body=rows.map(x=>[new Date(x.paidAt).toLocaleString('en-IN'),x.date||'',x.vehicle||'',x.invoice||'',x.customer||'',money(+x.amount||0),money(+x.paidAmount||0),x.method||'']);w.document.write('<!doctype html><html><head><title>Bill paid dates</title><style>body{font:12px Arial;padding:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px;text-align:left}th{background:#eee}</style></head><body><h2>Bill paid dates</h2><p>'+rows.length+' invoices</p><table><thead><tr>'+head.map(v=>'<th>'+escHtml(v)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(v=>'<td>'+escHtml(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></body></html>');w.document.close();w.focus();w.print()});
+$('printPaidDateReportBtn').addEventListener('click',()=>{const rows=paidDateRows();const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print the report.');return}const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const head=['Paid Date','Invoice Date','Vehicle','Invoice No.','Customer','Invoice Amount','Paid Amount','Payment Method','Marked Paid By'];const body=rows.map(x=>[new Date(x.paidAt).toLocaleString('en-IN'),x.date||'',x.vehicle||'',x.invoice||'',x.customer||'',money(+x.amount||0),money(+x.paidAmount||0),x.method||'',x.paidByRole?x.paidByRole.toUpperCase():'Not recorded']);w.document.write('<!doctype html><html><head><title>Bill paid dates</title><style>body{font:12px Arial;padding:18px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px;text-align:left}th{background:#eee}</style></head><body><h2>Bill paid dates</h2><p>'+rows.length+' invoices</p><table><thead><tr>'+head.map(v=>'<th>'+escHtml(v)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(v=>'<td>'+escHtml(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></body></html>');w.document.close();w.focus();w.print()});
 $('pendingCustomerReportBtn').addEventListener('click',()=>{
  const panel=$('pendingCustomerReportPanel');
  if(!panel)return;
